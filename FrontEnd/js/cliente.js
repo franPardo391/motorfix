@@ -44,6 +44,15 @@ function logout() {
     });
 }
 
+var SECCIONES = ['Reparaciones', 'Vehiculos', 'Facturas'];          // Final de los id: seccionX y pestanaX
+
+function marcarPestana(nombre) {                                     // Solo marca la pestaña; el enlace ya baja a la sección
+    for (var i = 0; i < SECCIONES.length; i++) {                     // Quitamos la marca a todas
+        document.getElementById('pestana' + SECCIONES[i]).classList.remove('activa');
+    }
+    document.getElementById('pestana' + nombre).classList.add('activa');      // Subrayado amarillo en la pulsada
+}
+
 var vehiculos = [];                                                  // Guardamos la lista para usarla al editar
 
 function cargarVehiculos() {
@@ -56,40 +65,66 @@ function cargarVehiculos() {
         headers: { 'Content-Type': 'application/json' }
     })
     .then(function (res) { return res.json(); })
-    .then(function (response) { 
-        var tbody = document.getElementById('tablaVehiculos');
-        tbody.innerHTML = '';                                        // Vaciamos la tabla antes de pintar
-
+    .then(function (response) {
         if (!response.success) {                                     // Error del servicio
-            tbody.innerHTML = '<tr><td colspan="6">' + response.msg + '</td></tr>';
+            document.getElementById('tablaVehiculos').innerHTML = '<tr><td colspan="6">' + response.msg + '</td></tr>';
             return;
         }
 
         vehiculos = response.data;                                   // Array de vehículos del JSON
-        if (vehiculos.length == 0) {
-            tbody.innerHTML = '<tr><td colspan="6">No tienes vehículos registrados.</td></tr>';
-            return;
-        }
-
-        for (var i = 0; i < vehiculos.length; i++) {                 // Una fila <tr> por vehículo
-            var v = vehiculos[i];
-            tbody.innerHTML +=
-                '<tr>' +
-                    '<td><span class="placa">' + v.matricula + '</span></td>' +
-                    '<td>' + v.marca + '</td>' +
-                    '<td>' + v.modelo + '</td>' +
-                    '<td>' + (v.anio ? v.anio : '-') + '</td>' +            // Si está vacío, un guion
-                    '<td>' + (v.kilometraje ? v.kilometraje : '-') + '</td>' +
-                    '<td>' +
-                        '<button type="button" class="btn-sec" onclick="editarVehiculo(' + v.id_vehiculo + ')">Editar</button>' +
-                        '<button type="button" class="btn-borrar" onclick="borrarVehiculo(' + v.id_vehiculo + ')">Borrar</button>' +
-                    '</td>' +
-                '</tr>';
-        }
+        document.getElementById('numVehiculos').innerHTML = vehiculos.length;   // Número en la pestaña
+        pintarVehiculos();                                           // Pinta solo la página actual
     })
     .catch(function (error) {
         console.error('Error:', error);
     });
+}
+
+var POR_PAGINA = 5;                                                  // Filas que se ven en cada página
+var paginaVehiculos = 1;                                             // Página en la que está la tabla de vehículos
+
+function pintarVehiculos() {                                         // Pinta la página actual con el array ya guardado (sin fetch)
+    var tbody = document.getElementById('tablaVehiculos');
+    tbody.innerHTML = '';                                            // Vaciamos la tabla antes de pintar
+
+    var totalPaginas = Math.ceil(vehiculos.length / POR_PAGINA);     // Ej.: 12 / 5 = 2,4 → redondea arriba a 3
+    if (totalPaginas == 0) totalPaginas = 1;                         // Sin vehículos seguimos en "página 1 de 1"
+    if (paginaVehiculos > totalPaginas) paginaVehiculos = totalPaginas;   // Por si se borró el último de la página
+
+    var inicio = (paginaVehiculos - 1) * POR_PAGINA;                 // Página 2 → empieza en la posición 5
+    var fin    = Math.min(inicio + POR_PAGINA, vehiculos.length);    // Sin pasarse del final del array
+
+    if (vehiculos.length == 0) {
+        tbody.innerHTML = '<tr><td colspan="6">No tienes vehículos registrados.</td></tr>';
+    }
+
+    for (var i = inicio; i < fin; i++) {                             // Solo las filas de esta página
+        var v = vehiculos[i];
+        tbody.innerHTML +=
+            '<tr>' +
+                '<td><span class="placa">' + v.matricula + '</span></td>' +
+                '<td>' + v.marca + '</td>' +
+                '<td>' + v.modelo + '</td>' +
+                '<td>' + (v.anio ? v.anio : '-') + '</td>' +                // Si está vacío, un guion
+                '<td>' + (v.kilometraje ? v.kilometraje : '-') + '</td>' +
+                '<td>' +
+                    '<button type="button" class="btn-sec" onclick="editarVehiculo(' + v.id_vehiculo + ')">Editar</button>' +
+                    '<button type="button" class="btn-borrar" onclick="borrarVehiculo(' + v.id_vehiculo + ')">Borrar</button>' +
+                '</td>' +
+            '</tr>';
+    }
+    pintarPaginador('Vehiculos', paginaVehiculos, totalPaginas);    // Actualiza "Página X de Y" y los botones
+}
+
+function cambiarPaginaVehiculos(salto) {                             // salto = -1 (Anterior) o 1 (Siguiente)
+    paginaVehiculos = paginaVehiculos + salto;
+    pintarVehiculos();
+}
+
+function pintarPaginador(nombre, pagina, totalPaginas) {             // Sirve para las dos tablas: nombre = 'Vehiculos' o 'Facturas'
+    document.getElementById('textoPagina' + nombre).innerHTML = 'Página ' + pagina + ' de ' + totalPaginas;
+    document.getElementById('anterior' + nombre).disabled  = (pagina == 1);              // En la primera no se puede ir atrás
+    document.getElementById('siguiente' + nombre).disabled = (pagina == totalPaginas);   // En la última no se puede avanzar
 }
 
 function mostrarFormulario() {                                       // Botón "Añadir vehículo"
@@ -213,37 +248,58 @@ function cargarCitas() {
     })
     .then(function (res) { return res.json(); })
     .then(function (response) {
-        var lista = document.getElementById('listaReparaciones');
-        lista.innerHTML = '';                                        // Vaciamos antes de pintar
-
         if (!response.success) {
-            lista.innerHTML = '<p>' + response.msg + '</p>';
+            document.getElementById('listaReparaciones').innerHTML = '<p>' + response.msg + '</p>';
             return;
         }
-        if (response.data.length == 0) {
-            lista.innerHTML = '<p>No tienes citas todavía.</p>';
-            return;
-        }
-
-        for (var i = 0; i < response.data.length; i++) {             // Una tarjeta por cita
-            var c = response.data[i];
-            lista.innerHTML +=
-                '<div class="tarjeta">' +
-                    '<div class="info">' +
-                        '<span class="placa">' + c.matricula + '</span>' +                // Viene del JOIN con vehiculo
-                        '<div>' +
-                            '<strong>' + c.marca + ' ' + c.modelo + '</strong>' +
-                            '<div class="detalle">' + c.descripcion + '</div>' +
-                            '<div class="detalle">Cita el ' + formatearFecha(c.fecha) + '</div>' +
-                        '</div>' +
-                    '</div>' +
-                    pintarEstados(c.estado) +                                             // Barra Pendiente → Finalizada
-                '</div>';
-        }
+        citas = response.data;                                       // Guardamos las citas para paginar sin otro fetch
+        document.getElementById('numReparaciones').innerHTML = citas.length;   // Número en la pestaña
+        pintarCitas();                                               // Pinta solo la página actual
     })
     .catch(function (error) {
         console.error('Error:', error);
     });
+}
+
+var citas = [];                                                      // Lista de citas del JSON
+var paginaCitas = 1;                                                 // Página en la que está la lista de reparaciones
+
+function pintarCitas() {                                             // Igual que pintarVehiculos(), pero con tarjetas
+    var lista = document.getElementById('listaReparaciones');
+    lista.innerHTML = '';                                            // Vaciamos antes de pintar
+
+    var totalPaginas = Math.ceil(citas.length / POR_PAGINA);
+    if (totalPaginas == 0) totalPaginas = 1;
+    if (paginaCitas > totalPaginas) paginaCitas = totalPaginas;
+
+    var inicio = (paginaCitas - 1) * POR_PAGINA;
+    var fin    = Math.min(inicio + POR_PAGINA, citas.length);
+
+    if (citas.length == 0) {
+        lista.innerHTML = '<p>No tienes citas todavía.</p>';
+    }
+
+    for (var i = inicio; i < fin; i++) {                             // Solo las tarjetas de esta página
+        var c = citas[i];
+        lista.innerHTML +=
+            '<div class="tarjeta">' +
+                '<div class="info">' +
+                    '<span class="placa">' + c.matricula + '</span>' +                    // Viene del JOIN con vehiculo
+                    '<div>' +
+                        '<strong>' + c.marca + ' ' + c.modelo + '</strong>' +
+                        '<div class="detalle">' + c.descripcion + '</div>' +
+                        '<div class="detalle">Cita el ' + formatearFecha(c.fecha) + '</div>' +
+                    '</div>' +
+                '</div>' +
+                pintarEstados(c.estado) +                                                 // Barra Pendiente → Finalizada
+            '</div>';
+    }
+    pintarPaginador('Citas', paginaCitas, totalPaginas);             // La misma función que usan las tablas
+}
+
+function cambiarPaginaCitas(salto) {                                 // salto = -1 (Anterior) o 1 (Siguiente)
+    paginaCitas = paginaCitas + salto;
+    pintarCitas();
 }
 
 function pintarEstados(estado) {                                     // Devuelve el HTML de la barra de estado
@@ -333,35 +389,54 @@ function cargarFacturas() {
     })
     .then(function (res) { return res.json(); })
     .then(function (response) {
-        var tbody = document.getElementById('tablaFacturas');
-        tbody.innerHTML = '';
-
         if (!response.success) {
-            tbody.innerHTML = '<tr><td colspan="6">' + response.msg + '</td></tr>';
+            document.getElementById('tablaFacturas').innerHTML = '<tr><td colspan="6">' + response.msg + '</td></tr>';
             return;
         }
         facturas = response.data;
-        if (facturas.length == 0) {
-            tbody.innerHTML = '<tr><td colspan="6">No tienes facturas todavía.</td></tr>';
-            return;
-        }
-
-        for (var i = 0; i < facturas.length; i++) {                  // Una fila por factura
-            var f = facturas[i];
-            tbody.innerHTML +=
-                '<tr>' +
-                    '<td>F-' + f.id_factura + '</td>' +
-                    '<td>' + formatearFechaCorta(f.fecha) + '</td>' +
-                    '<td><span class="placa">' + f.matricula + '</span></td>' +     // Del JOIN con vehiculo
-                    '<td>' + f.descripcion + '</td>' +                               // Concepto = motivo de la cita
-                    '<td class="total">' + euros(f.total) + '</td>' +
-                    '<td><button type="button" class="btn-sec" onclick="verFactura(' + f.id_factura + ')">Ver factura</button></td>' +
-                '</tr>';
-        }
+        document.getElementById('numFacturas').innerHTML = facturas.length;     // Número en la pestaña
+        pintarFacturas();                                            // Pinta solo la página actual
     })
     .catch(function (error) {
         console.error('Error:', error);
     });
+}
+
+var paginaFacturas = 1;                                              // Página en la que está la tabla de facturas
+
+function pintarFacturas() {                                          // Igual que pintarVehiculos(), con las facturas
+    var tbody = document.getElementById('tablaFacturas');
+    tbody.innerHTML = '';
+
+    var totalPaginas = Math.ceil(facturas.length / POR_PAGINA);
+    if (totalPaginas == 0) totalPaginas = 1;
+    if (paginaFacturas > totalPaginas) paginaFacturas = totalPaginas;
+
+    var inicio = (paginaFacturas - 1) * POR_PAGINA;
+    var fin    = Math.min(inicio + POR_PAGINA, facturas.length);
+
+    if (facturas.length == 0) {
+        tbody.innerHTML = '<tr><td colspan="6">No tienes facturas todavía.</td></tr>';
+    }
+
+    for (var i = inicio; i < fin; i++) {                             // Solo las facturas de esta página
+        var f = facturas[i];
+        tbody.innerHTML +=
+            '<tr>' +
+                '<td>F-' + f.id_factura + '</td>' +
+                '<td>' + formatearFechaCorta(f.fecha) + '</td>' +
+                '<td><span class="placa">' + f.matricula + '</span></td>' +         // Del JOIN con vehiculo
+                '<td>' + f.descripcion + '</td>' +                                   // Concepto = motivo de la cita
+                '<td class="total">' + euros(f.total) + '</td>' +
+                '<td><button type="button" class="btn-sec" onclick="verFactura(' + f.id_factura + ')">Ver factura</button></td>' +
+            '</tr>';
+    }
+    pintarPaginador('Facturas', paginaFacturas, totalPaginas);
+}
+
+function cambiarPaginaFacturas(salto) {                              // salto = -1 (Anterior) o 1 (Siguiente)
+    paginaFacturas = paginaFacturas + salto;
+    pintarFacturas();
 }
 
 function verFactura(id) {                                            // Botón "Ver factura"

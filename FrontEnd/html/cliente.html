@@ -1,9 +1,13 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es">                                                              <!-- Idioma de la página (SEO y lectores de pantalla) -->
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">   <!-- Para que se adapte al móvil -->
-    <title>MotorFix - Panel Cliente</title>
+    <title>Mi área de cliente | MotorFix, taller mecánico</title>            <!-- Título descriptivo: lo que sale en Google y en la pestaña -->
+    <meta name="description" content="Área de cliente de MotorFix: consulta el estado de tus reparaciones, pide cita en el taller, gestiona tus vehículos y descarga tus facturas.">  <!-- Texto que muestra el buscador -->
+    <meta name="theme-color" content="#1F3A5C">                               <!-- Color de la barra del navegador en el móvil -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">               <!-- Conecta antes con Google Fonts: carga más rápido -->
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">  <!-- Tipografías del diseño -->
     <link rel="stylesheet" href="../css/cliente.css">                         <!-- Estilos de esta vista -->
     <script src="../js/cliente.js"></script>                                  <!-- View controller de esta vista -->
@@ -21,16 +25,31 @@
         </div>
     </header>
 
+    <nav class="pestanas" aria-label="Secciones del área de cliente">         <!-- Menú de categorías: enlaces ancla a cada sección -->
+        <a href="#seccionReparaciones" id="pestanaReparaciones" class="pestana activa" onclick="marcarPestana('Reparaciones')">
+            Reparaciones <span id="numReparaciones" class="contador">0</span> <!-- El JS pone cuántas hay -->
+        </a>
+        <a href="#seccionVehiculos" id="pestanaVehiculos" class="pestana" onclick="marcarPestana('Vehiculos')">  <!-- href="#id" baja hasta esa sección -->
+            Vehículos <span id="numVehiculos" class="contador">0</span>
+        </a>
+        <a href="#seccionFacturas" id="pestanaFacturas" class="pestana" onclick="marcarPestana('Facturas')">
+            Facturas <span id="numFacturas" class="contador">0</span>
+        </a>
+    </nav>
+
     <main class="contenido">
 
         <section class="saludo">
-            <h1>Hola, <span id="saludoNombre"></span></h1>                    <!-- También lo rellena el JS -->
+            <h1>Hola, <span id="saludoNombre"></span></h1>                    <!-- Único h1 de la página (SEO) -->
             <p>Aquí tienes el estado de tus reparaciones, tus vehículos y tus facturas.</p>
         </section>
 
-        <section class="bloque">                                              <!-- Bloque · Tus reparaciones -->
+        <section id="seccionReparaciones" class="bloque" aria-labelledby="tituloReparaciones">   <!-- Categoría · Reparaciones -->
             <div class="cabecera">
-                <h2>Tus reparaciones</h2>
+                <div>
+                    <h2 id="tituloReparaciones">Tus reparaciones</h2>
+                    <p class="subtitulo">Sigue en qué punto está cada cita.</p>
+                </div>
                 <button type="button" class="btn-prim" onclick="mostrarFormCita()">Pedir cita</button>
             </div>
 
@@ -58,22 +77,21 @@
             </div>
 
             <div id="listaReparaciones"></div>                                <!-- El JS mete una tarjeta por cita -->
+            <div class="paginador">                                           <!-- Mismo paginador que en las tablas -->
+                <button type="button" id="anteriorCitas" class="btn-sec" onclick="cambiarPaginaCitas(-1)">&larr; Anterior</button>
+                <span id="textoPaginaCitas">Página 1 de 1</span>
+                <button type="button" id="siguienteCitas" class="btn-sec" onclick="cambiarPaginaCitas(1)">Siguiente &rarr;</button>
+            </div>
         </section>
 
-        <section class="bloque">                                              <!-- Bloque · Tus vehículos -->
+        <section id="seccionVehiculos" class="bloque" aria-labelledby="tituloVehiculos">         <!-- Categoría · Vehículos -->
             <div class="cabecera">
-                <h2>Tus vehículos</h2>
+                <div>
+                    <h2 id="tituloVehiculos">Tus vehículos</h2>
+                    <p class="subtitulo">Los coches que tienes registrados en el taller.</p>
+                </div>
                 <button type="button" class="btn-sec" onclick="mostrarFormulario()">Añadir vehículo</button>
             </div>
-
-            <table class="tabla">
-                <thead>
-                    <tr>
-                        <th>Matrícula</th><th>Marca</th><th>Modelo</th><th>Año</th><th>Kilómetros</th><th></th>
-                    </tr>
-                </thead>
-                <tbody id="tablaVehiculos"></tbody>                           <!-- Vacío: el JS mete una fila por vehículo -->
-            </table>
 
             <div id="formVehiculo" class="panel oculto">                      <!-- Oculto hasta pulsar Añadir o Editar -->
                 <h3 id="tituloForm">Añadir vehículo</h3>
@@ -108,11 +126,28 @@
                 </div>
                 <p id="msg" class="msg"></p>                                  <!-- Mensaje del JSON (ok o error) -->
             </div>
+
+            <table class="tabla">
+                <thead>
+                    <tr>
+                        <th>Matrícula</th><th>Marca</th><th>Modelo</th><th>Año</th><th>Kilómetros</th><th></th>
+                    </tr>
+                </thead>
+                <tbody id="tablaVehiculos"></tbody>                           <!-- Vacío: el JS mete una fila por vehículo -->
+            </table>
+            <div class="paginador">                                           <!-- Paginador: una página atrás o adelante -->
+                <button type="button" id="anteriorVehiculos" class="btn-sec" onclick="cambiarPaginaVehiculos(-1)">&larr; Anterior</button>
+                <span id="textoPaginaVehiculos">Página 1 de 1</span>          <!-- El JS pone "Página X de Y" -->
+                <button type="button" id="siguienteVehiculos" class="btn-sec" onclick="cambiarPaginaVehiculos(1)">Siguiente &rarr;</button>
+            </div>
         </section>
 
-        <section class="bloque">                                              <!-- Bloque · Tus facturas -->
+        <section id="seccionFacturas" class="bloque" aria-labelledby="tituloFacturas">           <!-- Categoría · Facturas -->
             <div class="cabecera">
-                <h2>Tus facturas</h2>
+                <div>
+                    <h2 id="tituloFacturas">Tus facturas</h2>
+                    <p class="subtitulo">Pulsa "Ver factura" para ver el desglose con IVA.</p>
+                </div>
             </div>
             <table class="tabla">
                 <thead>
@@ -122,9 +157,18 @@
                 </thead>
                 <tbody id="tablaFacturas"></tbody>                            <!-- El JS mete una fila por factura -->
             </table>
+            <div class="paginador">                                           <!-- Mismo paginador para las facturas -->
+                <button type="button" id="anteriorFacturas" class="btn-sec" onclick="cambiarPaginaFacturas(-1)">&larr; Anterior</button>
+                <span id="textoPaginaFacturas">Página 1 de 1</span>
+                <button type="button" id="siguienteFacturas" class="btn-sec" onclick="cambiarPaginaFacturas(1)">Siguiente &rarr;</button>
+            </div>
             <div id="detalleFactura" class="panel oculto"></div>              <!-- El JS pinta aquí el desglose -->
         </section>
 
     </main>
+
+    <footer class="pie">                                                      <!-- Pie de página sencillo -->
+        <p>MotorFix · Taller mecánico · Área de cliente</p>
+    </footer>
 </body>
 </html>
