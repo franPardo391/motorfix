@@ -28,7 +28,14 @@
         </section>
 
         <div class="hoja">
-            <div id="listaCitas" class="lista"></div>                         <!-- El JS mete una tarjeta por cita -->
+            <div class="lista">                                               <!-- Columna izquierda: tarjetas + paginador -->
+                <div id="listaCitas"></div>                                   <!-- El JS mete una tarjeta por cita -->
+                <div class="paginador">                                       <!-- Paginador: una página atrás o adelante -->
+                    <button type="button" id="anteriorCitas" class="btn-sec" onclick="cambiarPaginaCitas(-1)">&larr; Anterior</button>
+                    <span id="textoPaginaCitas">Página 1 de 1</span>          <!-- El JS pone "Página X de Y" -->
+                    <button type="button" id="siguienteCitas" class="btn-sec" onclick="cambiarPaginaCitas(1)">Siguiente &rarr;</button>
+                </div>
+            </div>
 
             <div id="detalleCita" class="panel oculto">                       <!-- Se ve al elegir una tarjeta -->
                 <input type="hidden" id="id_cita">                            <!-- Cita que se está editando -->
