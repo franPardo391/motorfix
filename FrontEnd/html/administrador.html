@@ -86,6 +86,11 @@
                 </thead>
                 <tbody id="tablaUsuarios"></tbody>                            <!-- El JS mete una fila por usuario -->
             </table>
+            <div class="paginador">                                           <!-- Paginador: una página atrás o adelante -->
+                <button type="button" id="anteriorUsuarios" class="btn-sec" onclick="cambiarPaginaUsuarios(-1)">&larr; Anterior</button>
+                <span id="textoPaginaUsuarios">Página 1 de 1</span>           <!-- El JS pone "Página X de Y" -->
+                <button type="button" id="siguienteUsuarios" class="btn-sec" onclick="cambiarPaginaUsuarios(1)">Siguiente &rarr;</button>
+            </div>
             <p id="msgUsuario" class="msg"></p>                               <!-- Mensajes de usuario_sw -->
         </section>
 

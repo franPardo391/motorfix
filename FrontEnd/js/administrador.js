@@ -59,34 +59,63 @@ function cargarUsuarios() {
     })
     .then(function (res) { return res.json(); })
     .then(function (response) {
-        var tbody = document.getElementById('tablaUsuarios');
-        tbody.innerHTML = '';
         if (!response.success) {
-            tbody.innerHTML = '<tr><td colspan="4">' + response.msg + '</td></tr>';
+            document.getElementById('tablaUsuarios').innerHTML = '<tr><td colspan="4">' + response.msg + '</td></tr>';
             return;
         }
-        for (var i = 0; i < response.data.length; i++) {
-            var u = response.data[i];
-            var celdaRol, boton;
-            if (u.id_usuario == idSesion) {                          // Mi fila: solo texto
-                celdaRol = TEXTOS_ROL[ROLES.indexOf(u.rol)] + ' (tú)';
-                boton    = '';
-            } else {
-                celdaRol = selectRol(u.id_usuario, u.rol);
-                boton    = '<button type="button" class="btn-sec" onclick="guardarRol(' + u.id_usuario + ')">Guardar</button>' +
-                           '<button type="button" class="btn-borrar" onclick="borrarUsuario(' + u.id_usuario + ')">Borrar</button>';
-            }
-            tbody.innerHTML += '<tr>' +
-                '<td>' + u.nombre + '</td>' +
-                '<td>' + u.email + '</td>' +
-                '<td>' + celdaRol + '</td>' +
-                '<td>' + boton + '</td>' +
-            '</tr>';
-        }
+        usuarios = response.data;                                    // Guardamos la lista para paginar sin otro fetch
+        pintarUsuarios();                                            // Pinta solo la página actual
     })
     .catch(function (error) {
         console.error('Error:', error);
     });
+}
+
+var usuarios       = [];                                             // Lista de usuarios del JSON
+var POR_PAGINA     = 5;                                              // Filas que se ven en cada página
+var paginaUsuarios = 1;                                              // Página en la que está la tabla
+
+function pintarUsuarios() {                                          // Pinta la página actual con el array ya guardado (sin fetch)
+    var tbody = document.getElementById('tablaUsuarios');
+    tbody.innerHTML = '';
+
+    var totalPaginas = Math.ceil(usuarios.length / POR_PAGINA);      // Ej.: 12 / 5 = 2,4 → redondea arriba a 3
+    if (totalPaginas == 0) totalPaginas = 1;
+    if (paginaUsuarios > totalPaginas) paginaUsuarios = totalPaginas;     // Por si se borró el último de la página
+
+    var inicio = (paginaUsuarios - 1) * POR_PAGINA;                  // Página 2 → empieza en la posición 5
+    var fin    = Math.min(inicio + POR_PAGINA, usuarios.length);     // Sin pasarse del final del array
+
+    for (var i = inicio; i < fin; i++) {                             // Solo las filas de esta página
+        var u = usuarios[i];
+        var celdaRol, boton;
+        if (u.id_usuario == idSesion) {                              // Mi fila: solo texto
+            celdaRol = TEXTOS_ROL[ROLES.indexOf(u.rol)] + ' (tú)';
+            boton    = '';
+        } else {
+            celdaRol = selectRol(u.id_usuario, u.rol);
+            boton    = '<button type="button" class="btn-sec" onclick="guardarRol(' + u.id_usuario + ')">Guardar</button>' +
+                       '<button type="button" class="btn-borrar" onclick="borrarUsuario(' + u.id_usuario + ')">Borrar</button>';
+        }
+        tbody.innerHTML += '<tr>' +
+            '<td>' + u.nombre + '</td>' +
+            '<td>' + u.email + '</td>' +
+            '<td>' + celdaRol + '</td>' +
+            '<td>' + boton + '</td>' +
+        '</tr>';
+    }
+    pintarPaginador(paginaUsuarios, totalPaginas);                   // Actualiza "Página X de Y" y los botones
+}
+
+function cambiarPaginaUsuarios(salto) {                              // salto = -1 (Anterior) o 1 (Siguiente)
+    paginaUsuarios = paginaUsuarios + salto;
+    pintarUsuarios();
+}
+
+function pintarPaginador(pagina, totalPaginas) {                     // Aquí solo hay una tabla: no hace falta el nombre
+    document.getElementById('textoPaginaUsuarios').innerHTML = 'Página ' + pagina + ' de ' + totalPaginas;
+    document.getElementById('anteriorUsuarios').disabled  = (pagina == 1);              // En la primera no se puede ir atrás
+    document.getElementById('siguienteUsuarios').disabled = (pagina == totalPaginas);   // En la última no se puede avanzar
 }
 
 function selectRol(id, rol) {                                        // <select id="rol6"> con su rol elegido

@@ -48,13 +48,56 @@ body {
     cursor: pointer;
 }
 
-/* ---- Contenido ---- */
-.contenido { padding: 40px; max-width: 1200px; }
+/* ---- Pestañas (categorías) ---- */
+.pestanas {
+    position: sticky;                     /* Se queda arriba al bajar con el scroll */
+    top: 0;
+    z-index: 10;                          /* Por encima de las tablas y tarjetas */
+    display: flex;
+    gap: 8px;
+    background: var(--blanco);
+    border-bottom: 1px solid var(--linea);
+    padding: 0 40px;
+}
+.pestana {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 56px;
+    padding: 0 16px;
+    background: transparent;
+    border: none;
+    border-bottom: 3px solid transparent; /* Hueco para el subrayado, así no "salta" al activarse */
+    color: var(--texto-sec);
+    font: 500 16px 'Barlow', sans-serif;
+    text-decoration: none;                /* Es un enlace: quitamos el subrayado azul por defecto */
+}
+html { scroll-behavior: smooth; }         /* Al pulsar una pestaña baja suave, sin salto brusco */
+.pestana:hover  { color: var(--mono); }
+.pestana.activa { color: var(--mono); font-weight: 600; border-bottom-color: var(--senal); }   /* Subrayado amarillo */
 
-.saludo h1 { font-family: 'Barlow Condensed', sans-serif; font-size: 48px; }
+.contador {                               /* Numerito de cada pestaña */
+    min-width: 24px;
+    padding: 1px 7px;
+    border-radius: 12px;
+    background: var(--asfalto);
+    color: var(--texto-sec);
+    font-size: 13px;
+    font-weight: 600;
+}
+.pestana.activa .contador { background: var(--mono); color: var(--blanco); }
+
+/* ---- Contenido ---- */
+.contenido { padding: 32px 40px 40px; max-width: 1200px; }
+
+.saludo h1 { font-family: 'Barlow Condensed', sans-serif; font-size: 44px; }
 .saludo p  { color: var(--texto-sec); margin-top: 4px; }
 
-.bloque { margin-top: 44px; }
+.bloque {
+    margin-top: 48px;
+    scroll-margin-top: 72px;              /* Al bajar con el enlace, el título no queda tapado por las pestañas fijas */
+}
+.subtitulo { color: var(--texto-sec); margin-top: 2px; }   /* Frase bajo el título de cada sección */
 
 .cabecera {                               /* Título a la izquierda, botón a la derecha */
     display: flex;
@@ -152,6 +195,7 @@ body {
     padding: 20px;
     margin-bottom: 16px;
 }
+.tarjeta:hover { border-color: var(--mono); }   /* Se marca al pasar el ratón */
 .tarjeta .info { display: flex; align-items: center; gap: 18px; }
 .tarjeta .detalle { color: var(--texto-sec); font-size: 14px; }
 
@@ -179,9 +223,38 @@ body {
 }
 .linea.final { font-weight: 700; font-size: 17px; border-bottom: none; }   /* El total, destacado */
 
+/* ---- Paginador (debajo de cada tabla) ---- */
+.paginador {
+    display: flex;
+    justify-content: flex-end;            /* A la derecha, bajo la tabla */
+    align-items: center;
+    gap: 12px;
+    margin-top: 12px;
+    color: var(--texto-sec);
+    font-size: 14px;
+}
+.paginador .btn-sec { height: 36px; }     /* Botones algo más pequeños */
+.paginador button:disabled {              /* En la primera/última página el botón se ve apagado */
+    opacity: 0.4;
+    cursor: default;
+}
+
+/* ---- Pie de página ---- */
+.pie {
+    padding: 24px 40px;
+    border-top: 1px solid var(--linea);
+    color: var(--texto-sec);
+    font-size: 14px;
+}
+
 /* ---- Móvil ---- */
 @media (max-width: 768px) {
-    .barra, .contenido { padding-left: 16px; padding-right: 16px; }
+    .barra, .contenido, .pestanas, .pie { padding-left: 16px; padding-right: 16px; }
+    .rol, #nombreUsuario { display: none; }  /* En pantalla pequeña solo logo y "Cerrar sesión" */
+    .pestanas { gap: 0; }
+    .pestana  { flex: 1; justify-content: center; padding: 0 4px; font-size: 15px; }   /* 3 pestañas del mismo ancho */
+    .saludo h1 { font-size: 34px; }
+    .cabecera { flex-direction: column; align-items: flex-start; gap: 12px; }   /* Botón debajo del título */
     .campos { flex-direction: column; }   /* Campos uno debajo de otro */
     .tabla  { display: block; overflow-x: auto; }   /* La tabla se desplaza en horizontal si no cabe */
     .tarjeta { flex-direction: column; align-items: flex-start; gap: 16px; }   /* Estados debajo de los datos */

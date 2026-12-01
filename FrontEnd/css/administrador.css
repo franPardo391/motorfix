@@ -224,6 +224,22 @@ body {
 .metrica .etiqueta { color: var(--texto-sec); font-size: 14px; }
 
 /* ---- Móvil ---- */
+/* ---- Paginador (debajo de cada tabla o lista) ---- */
+.paginador {
+    display: flex;
+    justify-content: flex-end;            /* A la derecha, bajo la tabla */
+    align-items: center;
+    gap: 12px;
+    margin-top: 12px;
+    color: var(--texto-sec);
+    font-size: 14px;
+}
+.paginador .btn-sec { height: 36px; }     /* Botones algo más pequeños */
+.paginador button:disabled {              /* En la primera/última página el botón se ve apagado */
+    opacity: 0.4;
+    cursor: default;
+}
+
 @media (max-width: 768px) {
     .barra, .contenido { padding-left: 16px; padding-right: 16px; }
     .campos { flex-direction: column; }   /* Campos uno debajo de otro */

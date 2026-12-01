@@ -56,6 +56,14 @@ function mostrarSeccion(nombre) {
     document.getElementById('pestana' + nombre).classList.add('activa');      // Subrayado amarillo
 }
 
+var POR_PAGINA = 5;                                                  // Filas que se ven en cada página (todas las listas)
+
+function pintarPaginador(nombre, pagina, totalPaginas) {             // Sirve para las 4 listas: 'Citas', 'Clientes', 'Vehiculos' o 'Facturar'
+    document.getElementById('textoPagina' + nombre).innerHTML = 'Página ' + pagina + ' de ' + totalPaginas;
+    document.getElementById('anterior' + nombre).disabled  = (pagina == 1);              // En la primera no se puede ir atrás
+    document.getElementById('siguiente' + nombre).disabled = (pagina == totalPaginas);   // En la última no se puede avanzar
+}
+
 var clientes = [];                                                   // Guardamos la lista para usarla al editar
 
 function cargarClientes() {
@@ -69,37 +77,55 @@ function cargarClientes() {
     })
     .then(function (res) { return res.json(); })
     .then(function (response) {
-        var tbody = document.getElementById('tablaClientes');
-        tbody.innerHTML = '';                                        // Vaciamos la tabla antes de pintar
-
         if (!response.success) {                                     // Error del servicio
-            tbody.innerHTML = '<tr><td colspan="5">' + response.msg + '</td></tr>';
+            document.getElementById('tablaClientes').innerHTML = '<tr><td colspan="5">' + response.msg + '</td></tr>';
             return;
         }
         clientes = response.data;
-        if (clientes.length == 0) {
-            tbody.innerHTML = '<tr><td colspan="5">No hay clientes.</td></tr>';
-            return;
-        }
-        for (var i = 0; i < clientes.length; i++) {
-            var c = clientes[i];
-            var cuenta = c.id_usuario ? 'Sí' : 'No';                 // NULL = cliente sin cuenta web
-            tbody.innerHTML += '<tr>' +
-                '<td>' + c.dni + '</td>' +
-                '<td>' + c.nombre + '</td>' +
-                '<td>' + c.telefono + '</td>' +
-                '<td>' + cuenta + '</td>' +
-                '<td>' +
-                    '<button type="button" class="btn-sec" onclick="verVehiculosCliente(' + c.id_cliente + ')">Vehículos</button>' + 
-                    '<button type="button" class="btn-sec" onclick="editarCliente(' + c.id_cliente + ')">Editar</button>' +
-                    '<button type="button" class="btn-borrar" onclick="borrarCliente(' + c.id_cliente + ')">Borrar</button>' +
-                '</td>' +
-            '</tr>';
-        }
+        pintarClientes();                                            // Pinta solo la página actual
     })
     .catch(function (error) {
         console.error('Error:', error);
     });
+}
+
+var paginaClientes = 1;                                              // Página en la que está la tabla de clientes
+
+function pintarClientes() {                                          // Pinta la página actual con el array ya guardado (sin fetch)
+    var tbody = document.getElementById('tablaClientes');
+    tbody.innerHTML = '';                                            // Vaciamos la tabla antes de pintar
+
+    var totalPaginas = Math.ceil(clientes.length / POR_PAGINA);      // Ej.: 12 / 5 = 2,4 → redondea arriba a 3
+    if (totalPaginas == 0) totalPaginas = 1;                         // Sin clientes seguimos en "página 1 de 1"
+    if (paginaClientes > totalPaginas) paginaClientes = totalPaginas;     // Por si se borró el último de la página
+
+    var inicio = (paginaClientes - 1) * POR_PAGINA;                  // Página 2 → empieza en la posición 5
+    var fin    = Math.min(inicio + POR_PAGINA, clientes.length);     // Sin pasarse del final del array
+
+    if (clientes.length == 0) {
+        tbody.innerHTML = '<tr><td colspan="5">No hay clientes.</td></tr>';
+    }
+    for (var i = inicio; i < fin; i++) {                             // Solo las filas de esta página
+        var c = clientes[i];
+        var cuenta = c.id_usuario ? 'Sí' : 'No';                     // NULL = cliente sin cuenta web
+        tbody.innerHTML += '<tr>' +
+            '<td>' + c.dni + '</td>' +
+            '<td>' + c.nombre + '</td>' +
+            '<td>' + c.telefono + '</td>' +
+            '<td>' + cuenta + '</td>' +
+            '<td>' +
+                '<button type="button" class="btn-sec" onclick="verVehiculosCliente(' + c.id_cliente + ')">Vehículos</button>' +
+                '<button type="button" class="btn-sec" onclick="editarCliente(' + c.id_cliente + ')">Editar</button>' +
+                '<button type="button" class="btn-borrar" onclick="borrarCliente(' + c.id_cliente + ')">Borrar</button>' +
+            '</td>' +
+        '</tr>';
+    }
+    pintarPaginador('Clientes', paginaClientes, totalPaginas);      // Actualiza "Página X de Y" y los botones
+}
+
+function cambiarPaginaClientes(salto) {                              // salto = -1 (Anterior) o 1 (Siguiente)
+    paginaClientes = paginaClientes + salto;
+    pintarClientes();
 }
 
 function mostrarFormCliente() {                                      // Botón "Nuevo cliente"
@@ -265,40 +291,59 @@ function cargarVehiculos() {
     })
     .then(function (res) { return res.json(); })
     .then(function (response) {
-        var tbody = document.getElementById('tablaVehiculos');
-        tbody.innerHTML = '';
-
         if (!response.success) {
-            tbody.innerHTML = '<tr><td colspan="6">' + response.msg + '</td></tr>';
+            document.getElementById('tablaVehiculos').innerHTML = '<tr><td colspan="6">' + response.msg + '</td></tr>';
             return;
         }
         vehiculos = response.data;
-        if (vehiculos.length == 0) {
-            tbody.innerHTML = '<tr><td colspan="6">No hay vehículos.</td></tr>';
-            return;
-        }
-        for (var i = 0; i < vehiculos.length; i++) {
-            var v = vehiculos[i];
-            tbody.innerHTML += '<tr>' +
-                '<td><span class="placa">' + v.matricula + '</span></td>' +
-                '<td>' + v.marca + '</td>' +
-                '<td>' + v.modelo + '</td>' +
-                '<td>' + nombreCliente(v.id_cliente) + '</td>' +
-                '<td>' + (v.kilometraje ? v.kilometraje : '-') + '</td>' +
-                '<td>' +
-                    '<button type="button" class="btn-sec" onclick="editarVehiculo(' + v.id_vehiculo + ')">Editar</button>' +
-                    '<button type="button" class="btn-borrar" onclick="borrarVehiculo(' + v.id_vehiculo + ')">Borrar</button>' +
-                '</td>' +
-            '</tr>';
-        }
+        pintarVehiculos();                                           // Pinta solo la página actual
     })
     .catch(function (error) {
         console.error('Error:', error);
     });
 }
 
+var paginaVehiculos = 1;                                             // Página en la que está la tabla de vehículos
+
+function pintarVehiculos() {                                         // Igual que pintarClientes(), con los vehículos
+    var tbody = document.getElementById('tablaVehiculos');
+    tbody.innerHTML = '';
+
+    var totalPaginas = Math.ceil(vehiculos.length / POR_PAGINA);
+    if (totalPaginas == 0) totalPaginas = 1;
+    if (paginaVehiculos > totalPaginas) paginaVehiculos = totalPaginas;
+
+    var inicio = (paginaVehiculos - 1) * POR_PAGINA;
+    var fin    = Math.min(inicio + POR_PAGINA, vehiculos.length);
+
+    if (vehiculos.length == 0) {
+        tbody.innerHTML = '<tr><td colspan="6">No hay vehículos.</td></tr>';
+    }
+    for (var i = inicio; i < fin; i++) {                             // Solo las filas de esta página
+        var v = vehiculos[i];
+        tbody.innerHTML += '<tr>' +
+            '<td><span class="placa">' + v.matricula + '</span></td>' +
+            '<td>' + v.marca + '</td>' +
+            '<td>' + v.modelo + '</td>' +
+            '<td>' + nombreCliente(v.id_cliente) + '</td>' +
+            '<td>' + (v.kilometraje ? v.kilometraje : '-') + '</td>' +
+            '<td>' +
+                '<button type="button" class="btn-sec" onclick="editarVehiculo(' + v.id_vehiculo + ')">Editar</button>' +
+                '<button type="button" class="btn-borrar" onclick="borrarVehiculo(' + v.id_vehiculo + ')">Borrar</button>' +
+            '</td>' +
+        '</tr>';
+    }
+    pintarPaginador('Vehiculos', paginaVehiculos, totalPaginas);
+}
+
+function cambiarPaginaVehiculos(salto) {                             // salto = -1 (Anterior) o 1 (Siguiente)
+    paginaVehiculos = paginaVehiculos + salto;
+    pintarVehiculos();
+}
+
 function verVehiculosCliente(id) {                                   // Botón "Vehículos" de la tabla de clientes
     document.getElementById('filtroCliente').value = id;             // Elegimos ese cliente en el filtro
+    paginaVehiculos = 1;                                             // Sus coches empiezan en la página 1
     mostrarSeccion('Vehiculos');                                     // Cambiamos de pestaña
     cargarVehiculos();                                               // y pintamos solo sus coches
 }
@@ -459,44 +504,62 @@ function cargarCitas() {
     })
     .then(function (res) { return res.json(); })
     .then(function (response) {
-        var tbody = document.getElementById('tablaCitas');
-        tbody.innerHTML = '';
-
         if (!response.success) {
-            tbody.innerHTML = '<tr><td colspan="7">' + response.msg + '</td></tr>';
+            document.getElementById('tablaCitas').innerHTML = '<tr><td colspan="7">' + response.msg + '</td></tr>';
             return;
         }
         citas = response.data;
-        if (citas.length == 0) {
-            tbody.innerHTML = '<tr><td colspan="7">No hay citas.</td></tr>';
-            return;
-        }
-        for (var i = 0; i < citas.length; i++) {
-            var c   = citas[i];
-            var pos = ESTADOS.indexOf(c.estado);                     // Posición del estado: 0, 1, 2 o 3
-            var mecanico = nombreMecanico(c.id_mecanico);            // En reparación/Finalizada: solo el nombre
-            var boton    = '';
-            if (c.estado == 'Pendiente') {                           // Sin mecánico: select + "Asignar"
-                mecanico = selectMecanicos(c.id_cita, c.id_mecanico);
-                boton    = '<button type="button" class="btn-prim" onclick="asignarMecanico(' + c.id_cita + ')">Asignar</button>';
-            } else if (c.estado == 'Asignada') {                     // Ya tiene: select con el suyo + "Cambiar"
-                mecanico = selectMecanicos(c.id_cita, c.id_mecanico);
-                boton    = '<button type="button" class="btn-sec" onclick="asignarMecanico(' + c.id_cita + ')">Cambiar</button>';
-            }
-            tbody.innerHTML += '<tr>' +
-                '<td>' + formatearFecha(c.fecha) + '</td>' +
-                '<td><span class="placa">' + c.matricula + '</span></td>' +
-                '<td>' + c.cliente + '</td>' +
-                '<td>' + c.descripcion + '</td>' +
-                '<td><span class="cuadro ' + CLASES[pos] + '"></span>' + TEXTOS[pos] + '</td>' +
-                '<td>' + mecanico + '</td>' +
-                '<td>' + boton + '</td>' +
-            '</tr>';
-        }
+        pintarCitas();                                               // Pinta solo la página actual
     })
     .catch(function (error) {
         console.error('Error:', error);
     });
+}
+
+var paginaCitas = 1;                                                 // Página en la que está la tabla de citas
+
+function pintarCitas() {                                             // Igual que pintarClientes(), con las citas
+    var tbody = document.getElementById('tablaCitas');
+    tbody.innerHTML = '';
+
+    var totalPaginas = Math.ceil(citas.length / POR_PAGINA);
+    if (totalPaginas == 0) totalPaginas = 1;
+    if (paginaCitas > totalPaginas) paginaCitas = totalPaginas;
+
+    var inicio = (paginaCitas - 1) * POR_PAGINA;
+    var fin    = Math.min(inicio + POR_PAGINA, citas.length);
+
+    if (citas.length == 0) {
+        tbody.innerHTML = '<tr><td colspan="7">No hay citas.</td></tr>';
+    }
+    for (var i = inicio; i < fin; i++) {                             // Solo las filas de esta página
+        var c   = citas[i];
+        var pos = ESTADOS.indexOf(c.estado);                         // Posición del estado: 0, 1, 2 o 3
+        var mecanico = nombreMecanico(c.id_mecanico);                // En reparación/Finalizada: solo el nombre
+        var boton    = '';
+        if (c.estado == 'Pendiente') {                               // Sin mecánico: select + "Asignar"
+            mecanico = selectMecanicos(c.id_cita, c.id_mecanico);
+            boton    = '<button type="button" class="btn-prim" onclick="asignarMecanico(' + c.id_cita + ')">Asignar</button>';
+        } else if (c.estado == 'Asignada') {                         // Ya tiene: select con el suyo + "Cambiar"
+            mecanico = selectMecanicos(c.id_cita, c.id_mecanico);
+            boton    = '<button type="button" class="btn-sec" onclick="asignarMecanico(' + c.id_cita + ')">Cambiar</button>';
+        }
+        tbody.innerHTML += '<tr>' +
+            '<td>' + formatearFecha(c.fecha) + '</td>' +
+            '<td><span class="placa">' + c.matricula + '</span></td>' +
+            '<td>' + c.cliente + '</td>' +
+            '<td>' + c.descripcion + '</td>' +
+            '<td><span class="cuadro ' + CLASES[pos] + '"></span>' + TEXTOS[pos] + '</td>' +
+            '<td>' + mecanico + '</td>' +
+            '<td>' + boton + '</td>' +
+        '</tr>';
+    }
+    pintarPaginador('Citas', paginaCitas, totalPaginas);
+}
+
+function cambiarPaginaCitas(salto) {                                 // salto = -1 (Anterior) o 1 (Siguiente)
+    paginaCitas = paginaCitas + salto;
+    pintarCitas();
 }
 
 function selectMecanicos(id_cita, id_mecanico) {                     // <select id="mecanico2"> con todos los mecánicos
@@ -569,41 +632,61 @@ function cargarFacturar() {
     })
     .then(function (res) { return res.json(); })
     .then(function (response) {
-        var lista = document.getElementById('listaFacturar');
-        lista.innerHTML = '';
         if (!response.success) {
-            lista.innerHTML = '<p class="msg error">' + response.msg + '</p>';
+            document.getElementById('listaFacturar').innerHTML = '<p class="msg error">' + response.msg + '</p>';
             return;
         }
         porFacturar = response.data;
-        if (porFacturar.length == 0) {
-            lista.innerHTML = '<p>No hay reparaciones pendientes de facturar.</p>';
-            return;
-        }
-        for (var i = 0; i < porFacturar.length; i++) {
-            var c = porFacturar[i];
-            lista.innerHTML +=
-                '<div class="tarjeta" id="facturar' + c.id_cita + '">' +
-                    '<div class="info">' +
-                        '<span class="placa">' + c.matricula + '</span>' +
-                        '<div>' +
-                            '<strong>' + c.cliente + '</strong>' +
-                            '<p class="detalle">' + c.descripcion + ', ' + c.horas + ' h</p>' +
-                        '</div>' +
-                    '</div>' +
-                    '<button type="button" class="btn-sec" onclick="prepararFactura(' + c.id_cita + ')">Preparar factura</button>' +
-                '</div>';
-        }
+        pintarFacturar();                                            // Pinta solo la página actual
     })
     .catch(function (error) {
         console.error('Error:', error);
     });
 }
 
+var paginaFacturar = 1;                                              // Página en la que está la lista de Facturación
+
+function pintarFacturar() {                                          // Igual que pintarClientes(), pero con tarjetas
+    var lista = document.getElementById('listaFacturar');
+    lista.innerHTML = '';
+
+    var totalPaginas = Math.ceil(porFacturar.length / POR_PAGINA);
+    if (totalPaginas == 0) totalPaginas = 1;
+    if (paginaFacturar > totalPaginas) paginaFacturar = totalPaginas;
+
+    var inicio = (paginaFacturar - 1) * POR_PAGINA;
+    var fin    = Math.min(inicio + POR_PAGINA, porFacturar.length);
+
+    if (porFacturar.length == 0) {
+        lista.innerHTML = '<p>No hay reparaciones pendientes de facturar.</p>';
+    }
+    for (var i = inicio; i < fin; i++) {                             // Solo las tarjetas de esta página
+        var c = porFacturar[i];
+        lista.innerHTML +=
+            '<div class="tarjeta" id="facturar' + c.id_cita + '">' +
+                '<div class="info">' +
+                    '<span class="placa">' + c.matricula + '</span>' +
+                    '<div>' +
+                        '<strong>' + c.cliente + '</strong>' +
+                        '<p class="detalle">' + c.descripcion + ', ' + c.horas + ' h</p>' +
+                    '</div>' +
+                '</div>' +
+                '<button type="button" class="btn-sec" onclick="prepararFactura(' + c.id_cita + ')">Preparar factura</button>' +
+            '</div>';
+    }
+    pintarPaginador('Facturar', paginaFacturar, totalPaginas);
+}
+
+function cambiarPaginaFacturar(salto) {                              // salto = -1 (Anterior) o 1 (Siguiente)
+    paginaFacturar = paginaFacturar + salto;
+    pintarFacturar();
+}
+
 function prepararFactura(id) {                                       // Pide al servidor los importes (no se guarda nada)
     var c = null;
     for (var i = 0; i < porFacturar.length; i++) {
-        document.getElementById('facturar' + porFacturar[i].id_cita).classList.remove('elegida');
+        var tarjeta = document.getElementById('facturar' + porFacturar[i].id_cita);
+        if (tarjeta) tarjeta.classList.remove('elegida');            // Las de otras páginas no existen en pantalla
         if (porFacturar[i].id_cita == id) c = porFacturar[i];
     }
     document.getElementById('facturar' + id).classList.add('elegida');
